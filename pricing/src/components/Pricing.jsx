@@ -11,9 +11,11 @@ import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import { useRemoteContext, useRemoteContextSubscribe } from 'remoteContext/useRemoteContext';
 
 const tiers = [
     {
+        id: 'free',
         title: 'Free',
         price: '0',
         description: [
@@ -26,6 +28,7 @@ const tiers = [
         buttonVariant: 'outlined',
     },
     {
+        id: 'pro',
         title: 'Professional',
         subheader: 'Recommended',
         price: '15',
@@ -39,8 +42,10 @@ const tiers = [
         ],
         buttonText: 'Start now',
         buttonVariant: 'contained',
+        popular: true,
     },
     {
+        id: 'enterprise',
         title: 'Enterprise',
         price: '30',
         description: [
@@ -55,6 +60,20 @@ const tiers = [
 ];
 
 export function Pricing() {
+    const [selectedPlan, setSelectedPlan] = useRemoteContext('pricing:selection', null);
+    const userProfile = useRemoteContextSubscribe('user:profile', null);
+
+    const handleSelectPlan = (tier) => {
+        setSelectedPlan({
+            plan: tier.id,
+            name: tier.title,
+            price: `$${tier.price}`,
+            features: tier.description,
+            selectedBy: userProfile?.name || 'Anonymous',
+            timestamp: new Date().toISOString(),
+        });
+    };
+
     return (
         <Container
             id="pricing"
@@ -83,6 +102,11 @@ export function Pricing() {
                     It&apos;s built with default Material UI components with little
                     customization.
                 </Typography>
+                {userProfile && (
+                    <Typography variant="body2" color="primary" sx={{ mt: 2, fontWeight: 'bold' }}>
+                        Special offer for {userProfile.name}! Get 20% off on Annual plans.
+                    </Typography>
+                )}
             </Box>
             <Grid container spacing={3} alignItems="center" justifyContent="center">
                 {tiers.map((tier) => (
@@ -99,13 +123,19 @@ export function Pricing() {
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: 4,
-                                border: tier.title === 'Professional' ? '1px solid' : undefined,
+                                position: 'relative',
+                                border: selectedPlan?.plan === tier.id ? '2px solid' : (tier.title === 'Professional' ? '1px solid' : undefined),
                                 borderColor:
-                                    tier.title === 'Professional' ? 'primary.main' : undefined,
+                                    selectedPlan?.plan === tier.id ? 'secondary.main' : (tier.title === 'Professional' ? 'primary.main' : undefined),
                                 background:
                                     tier.title === 'Professional'
                                         ? 'linear-gradient(#033363, #021F3B)'
                                         : undefined,
+                                transition: 'transform 0.2s, box-shadow 0.2s',
+                                '&:hover': {
+                                    transform: 'scale(1.02)',
+                                    boxShadow: (theme) => theme.shadows[10],
+                                },
                             }}
                         >
                             <CardContent>
@@ -121,20 +151,19 @@ export function Pricing() {
                                     <Typography component="h3" variant="h6">
                                         {tier.title}
                                     </Typography>
-                                    {tier.title === 'Professional' && (
+                                    {(tier.title === 'Professional' || selectedPlan?.plan === tier.id) && (
                                         <Chip
-                                            icon={<AutoAwesomeIcon />}
-                                            label={tier.subheader}
+                                            icon={selectedPlan?.plan === tier.id ? <CheckCircleRoundedIcon /> : <AutoAwesomeIcon />}
+                                            label={selectedPlan?.plan === tier.id ? 'Current Plan' : tier.subheader}
                                             size="small"
+                                            color={selectedPlan?.plan === tier.id ? 'secondary' : 'primary'}
                                             sx={{
-                                                background: (theme) =>
-                                                    theme.palette.mode === 'light' ? '' : 'none',
-                                                backgroundColor: 'primary.contrastText',
+                                                backgroundColor: selectedPlan?.plan === tier.id ? 'secondary.main' : 'primary.contrastText',
                                                 '& .MuiChip-label': {
-                                                    color: 'primary.dark',
+                                                    color: selectedPlan?.plan === tier.id ? 'white' : 'primary.dark',
                                                 },
                                                 '& .MuiChip-icon': {
-                                                    color: 'primary.dark',
+                                                    color: selectedPlan?.plan === tier.id ? 'white' : 'primary.dark',
                                                 },
                                             }}
                                         />
@@ -181,7 +210,7 @@ export function Pricing() {
                                             }}
                                         />
                                         <Typography
-                                            component="text"
+                                            component="span"
                                             variant="subtitle2"
                                             sx={{
                                                 color:
@@ -196,12 +225,11 @@ export function Pricing() {
                             <CardActions>
                                 <Button
                                     fullWidth
-                                    variant={tier.buttonVariant}
-                                    component="a"
-                                    href="/material-ui/getting-started/templates/checkout/"
-                                    target="_blank"
+                                    variant={selectedPlan?.plan === tier.id ? 'contained' : tier.buttonVariant}
+                                    color={selectedPlan?.plan === tier.id ? 'secondary' : 'primary'}
+                                    onClick={() => handleSelectPlan(tier)}
                                 >
-                                    {tier.buttonText}
+                                    {selectedPlan?.plan === tier.id ? 'Selected' : tier.buttonText}
                                 </Button>
                             </CardActions>
                         </Card>

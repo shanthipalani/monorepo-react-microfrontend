@@ -43,7 +43,9 @@ module.exports = {
     new ModuleFederationPlugin({
       name: 'pricing',
       filename: 'remoteEntry.js',
-      remotes: {},
+      remotes: {
+        remoteContext: 'remoteContext@http://localhost:8083/remoteEntry.js',
+      },
       exposes: {
         './Pricing': './src/components/Pricing',
       },

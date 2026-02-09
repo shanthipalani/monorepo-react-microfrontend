@@ -42,6 +42,7 @@ module.exports = {
       remotes: {
         pricing: 'pricing@http://localhost:8081/remoteEntry.js',
         testimonials: 'testimonials@http://localhost:8082/remoteEntry.js',
+        remoteContext: 'remoteContext@http://localhost:8083/remoteEntry.js',
       },
       exposes: {},
       shared: {

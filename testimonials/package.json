@@ -1,5 +1,5 @@
 {
-  "name": "pricing",
+  "name": "testimonials",
   "version": "1.0.0",
   "scripts": {
     "build": "webpack --mode production",

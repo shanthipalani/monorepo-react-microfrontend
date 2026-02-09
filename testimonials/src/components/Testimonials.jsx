@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useState, useEffect } from 'react';
 import Card from '@mui/material/Card';
 import CardHeader from '@mui/material/CardHeader';
 import CardContent from '@mui/material/CardContent';
@@ -7,50 +8,71 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
+import Rating from '@mui/material/Rating';
+import Chip from '@mui/material/Chip';
 import { useTheme } from '@mui/system';
+import { useRemoteContextSubscribe } from 'remoteContext/useRemoteContext';
 
-const userTestimonials = [
+const ALL_TESTIMONIALS = [
     {
-        avatar: <Avatar alt="Remy Sharp" src="/static/images/avatar/1.jpg" />,
-        name: 'Remy Sharp',
-        occupation: 'Senior Engineer',
-        testimonial:
-            "I absolutely love how versatile this product is! Whether I'm tackling work projects or indulging in my favorite hobbies, it seamlessly adapts to my changing needs. Its intuitive design has truly enhanced my daily routine, making tasks more efficient and enjoyable.",
+        id: 1,
+        name: 'Sarah Johnson',
+        role: 'CTO',
+        company: 'TechCorp',
+        plan: 'enterprise',
+        rating: 5,
+        text: 'The Enterprise plan has transformed how our team collaborates. The dedicated account manager is invaluable.',
+        avatar: 'SJ',
     },
     {
-        avatar: <Avatar alt="Travis Howard" src="/static/images/avatar/2.jpg" />,
-        name: 'Travis Howard',
-        occupation: 'Lead Product Designer',
-        testimonial:
-            "One of the standout features of this product is the exceptional customer support. In my experience, the team behind this product has been quick to respond and incredibly helpful. It's reassuring to know that they stand firmly behind their product.",
+        id: 2,
+        name: 'Mike Chen',
+        role: 'Developer',
+        company: 'StartupXYZ',
+        plan: 'pro',
+        rating: 5,
+        text: 'Pro plan gives us everything we need. Advanced analytics helped us optimize our workflow significantly.',
+        avatar: 'MC',
     },
     {
-        avatar: <Avatar alt="Cindy Baker" src="/static/images/avatar/3.jpg" />,
-        name: 'Cindy Baker',
-        occupation: 'CTO',
-        testimonial:
-            'The level of simplicity and user-friendliness in this product has significantly simplified my life. I appreciate the creators for delivering a solution that not only meets but exceeds user expectations.',
+        id: 3,
+        name: 'Emily Rodriguez',
+        role: 'Freelancer',
+        company: 'Independent',
+        plan: 'free',
+        rating: 4,
+        text: 'Started with the free plan and it\'s perfect for my small projects. Great way to get started!',
+        avatar: 'ER',
     },
     {
-        avatar: <Avatar alt="Remy Sharp" src="/static/images/avatar/4.jpg" />,
-        name: 'Julia Stewart',
-        occupation: 'Senior Engineer',
-        testimonial:
-            "I appreciate the attention to detail in the design of this product. The small touches make a big difference, and it's evident that the creators focused on delivering a premium experience.",
+        id: 4,
+        name: 'David Park',
+        role: 'Product Manager',
+        company: 'InnovateLabs',
+        plan: 'pro',
+        rating: 5,
+        text: 'The Pro plan strikes the perfect balance between features and cost. Highly recommended!',
+        avatar: 'DP',
     },
     {
-        avatar: <Avatar alt="Travis Howard" src="/static/images/avatar/5.jpg" />,
-        name: 'John Smith',
-        occupation: 'Product Designer',
-        testimonial:
-            "I've tried other similar products, but this one stands out for its innovative features. It's clear that the makers put a lot of thought into creating a solution that truly addresses user needs.",
+        id: 5,
+        name: 'Lisa Wang',
+        role: 'CEO',
+        company: 'GlobalTech',
+        plan: 'enterprise',
+        rating: 5,
+        text: 'Custom integrations and 24/7 support make the Enterprise plan worth every penny.',
+        avatar: 'LW',
     },
     {
-        avatar: <Avatar alt="Cindy Baker" src="/static/images/avatar/6.jpg" />,
-        name: 'Daniel Wolf',
-        occupation: 'CDO',
-        testimonial:
-            "The quality of this product exceeded my expectations. It's durable, well-designed, and built to last. Definitely worth the investment!",
+        id: 6,
+        name: 'Tom Anderson',
+        role: 'Designer',
+        company: 'Creative Studio',
+        plan: 'free',
+        rating: 4,
+        text: 'Free plan is surprisingly feature-rich. Perfect for testing before upgrading.',
+        avatar: 'TA',
     },
 ];
 
@@ -80,6 +102,19 @@ const logoStyle = {
 export function Testimonials() {
     const theme = useTheme();
     const logos = theme.palette.mode === 'light' ? darkLogos : whiteLogos;
+    const pricingSelection = useRemoteContextSubscribe('pricing:selection', null);
+    const [filteredTestimonials, setFilteredTestimonials] = useState(ALL_TESTIMONIALS);
+
+    useEffect(() => {
+        if (pricingSelection?.plan) {
+            const filtered = ALL_TESTIMONIALS.filter(
+                testimonial => testimonial.plan === pricingSelection.plan
+            );
+            setFilteredTestimonials(filtered.length > 0 ? filtered : ALL_TESTIMONIALS);
+        } else {
+            setFilteredTestimonials(ALL_TESTIMONIALS);
+        }
+    }, [pricingSelection]);
 
     return (
         <Container
@@ -103,15 +138,22 @@ export function Testimonials() {
                 <Typography component="h2" variant="h4" color="text.primary">
                     Testimonials
                 </Typography>
-                <Typography variant="body1" color="text.secondary">
+                <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
                     See what our customers love about our products. Discover how we excel in
                     efficiency, durability, and satisfaction. Join us for quality, innovation,
                     and reliable support.
                 </Typography>
+                {pricingSelection && (
+                    <Box sx={{ mb: 2, p: 1, bgcolor: 'action.hover', borderRadius: 1, display: 'inline-block' }}>
+                        <Typography variant="caption" color="text.secondary">
+                            Showing testimonials for: <strong>{pricingSelection.name}</strong> plan
+                        </Typography>
+                    </Box>
+                )}
             </Box>
             <Grid container spacing={2}>
-                {userTestimonials.map((testimonial, index) => (
-                    <Grid item xs={12} sm={6} md={4} key={index} sx={{ display: 'flex' }}>
+                {filteredTestimonials.map((testimonial, index) => (
+                    <Grid item xs={12} sm={6} md={4} key={testimonial.id} sx={{ display: 'flex' }}>
                         <Card
                             sx={{
                                 display: 'flex',
@@ -119,11 +161,17 @@ export function Testimonials() {
                                 justifyContent: 'space-between',
                                 flexGrow: 1,
                                 p: 1,
+                                transition: 'all 0.3s',
+                                '&:hover': {
+                                    boxShadow: theme.shadows[10],
+                                    transform: 'translateY(-4px)',
+                                },
                             }}
                         >
                             <CardContent>
-                                <Typography variant="body2" color="text.secondary">
-                                    {testimonial.testimonial}
+                                <Rating value={testimonial.rating} readOnly size="small" sx={{ mb: 1.5 }} />
+                                <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic', mb: 2 }}>
+                                    "{testimonial.text}"
                                 </Typography>
                             </CardContent>
                             <Box
@@ -131,24 +179,39 @@ export function Testimonials() {
                                     display: 'flex',
                                     flexDirection: 'row',
                                     justifyContent: 'space-between',
+                                    alignItems: 'center',
                                     pr: 2,
                                 }}
                             >
                                 <CardHeader
-                                    avatar={testimonial.avatar}
+                                    avatar={<Avatar sx={{ bgcolor: 'secondary.main' }}>{testimonial.avatar}</Avatar>}
                                     title={testimonial.name}
-                                    subheader={testimonial.occupation}
+                                    subheader={`${testimonial.role} at ${testimonial.company}`}
+                                    sx={{ p: 1 }}
                                 />
-                                <img
-                                    src={logos[index]}
-                                    alt={`Logo ${index + 1}`}
-                                    style={logoStyle}
-                                />
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
+                                    <Chip
+                                        label={testimonial.plan}
+                                        size="small"
+                                        variant="outlined"
+                                        color={testimonial.plan === 'enterprise' ? 'success' : testimonial.plan === 'pro' ? 'primary' : 'default'}
+                                    />
+                                    <img
+                                        src={logos[index % logos.length]}
+                                        alt={`Logo ${index + 1}`}
+                                        style={logoStyle}
+                                    />
+                                </Box>
                             </Box>
                         </Card>
                     </Grid>
                 ))}
             </Grid>
+            {filteredTestimonials.length === 0 && (
+                <Typography variant="h6" color="text.secondary" sx={{ mt: 4 }}>
+                    No testimonials for this plan yet.
+                </Typography>
+            )}
         </Container>
     );
 }

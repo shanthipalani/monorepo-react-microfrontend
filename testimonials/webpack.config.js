@@ -5,6 +5,7 @@ const deps = require('./package.json').dependencies;
 module.exports = {
   output: {
     publicPath: 'http://localhost:8082/',
+    uniqueName: 'testimonials',
   },
 
   resolve: {
@@ -43,9 +44,12 @@ module.exports = {
     new ModuleFederationPlugin({
       name: 'testimonials',
       filename: 'remoteEntry.js',
-      remotes: {},
+      remotes: {
+        remoteContext: 'remoteContext@http://localhost:8083/remoteEntry.js',
+      },
       exposes: {
         './Testimonials': './src/components/Testimonials',
+        './TestimonialsWidget': './src/components/TestimonialsWidget',
       },
       shared: {
         ...deps,
