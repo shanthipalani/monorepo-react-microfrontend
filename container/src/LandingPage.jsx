@@ -14,12 +14,11 @@ import LogoCollection from './components/LogoCollection';
 import Highlights from './components/Highlights';
 import Features from './components/Features';
 
-import FAQ from './components/FAQ';
+import Faq from './components/FAQ';
 import Footer from './components/Footer';
 import getLPTheme from './getLPTheme';
 
 import { Pricing } from 'pricing/Pricing';
-import { Testimonials } from 'testimonials/Testimonials';
 
 function ToggleCustomTheme({ showCustomTheme, toggleCustomTheme }) {
     return (
@@ -94,7 +93,7 @@ export function LandingPage() {
                 <Divider />
                 <Pricing />
                 <Divider />
-                <FAQ />
+                <Faq />
                 <Divider />
                 <Footer />
             </Box>

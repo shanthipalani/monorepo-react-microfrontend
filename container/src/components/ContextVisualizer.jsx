@@ -33,9 +33,8 @@ export default function ContextVisualizer() {
             currentChannels.forEach(channel => {
                 if (!channelSet.has(channel)) {
                     channelSet.add(channel);
-                    setChannels(Array.from(channelSet));
 
-                    // Subscribe to new channel
+                    // Subscribe to new channel BEFORE updating state to ensure render sees correct subscriber count
                     const unsubscribe = bus.subscribe(
                         channel,
                         (payload) => {
@@ -45,11 +44,14 @@ export default function ContextVisualizer() {
                                 payload,
                                 timestamp: new Date().toLocaleTimeString(),
                             };
-                            setMessages(prev => [message, ...prev].slice(0, 20)); // Keep last 20
+                            setMessages(prev => [message, ...prev].slice(0, 20));
                         },
-                        true // Enable replay to catch initial/current state
+                        true
                     );
                     subscriptions.push(unsubscribe);
+
+                    // Now update channels state to trigger re-render
+                    setChannels(Array.from(channelSet));
                 }
             });
         }, 500);
