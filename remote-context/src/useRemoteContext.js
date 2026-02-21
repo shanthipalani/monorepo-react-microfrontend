@@ -5,42 +5,41 @@ import { useRemoteContextBus } from './RemoteContextProvider';
  * Hook to subscribe to and publish remote context
  * 
  * @param {string} channel - The channel name to subscribe to
- * @param {*} initialValue - Initial value for the context
+ * @param {*} initialValue - Initial value for the context (defaults to current bus state)
+ * @param {string} source - Optional identifier for the publisher
  * @param {boolean} replayLast - Whether to replay the last message on subscribe
  * @returns {[value, setValue]} Tuple of [current value, setter function]
- * 
- * @example
- * // Subscribe to user profile context
- * const [user, setUser] = useRemoteContext('user:profile', null);
- * 
- * // Update user profile (publishes to all subscribers)
- * setUser({ name: 'John', role: 'admin' });
  */
-export function useRemoteContext(channel, initialValue = null, replayLast = true) {
+export function useRemoteContext(channel, initialValue = null, source = 'unknown', replayLast = true) {
     const bus = useRemoteContextBus();
-    const [value, setValue] = useState(initialValue);
+
+    // Attempt to get initial value from bus state store if not provided
+    const [value, setValue] = useState(() => {
+        const busState = bus.getState(channel);
+        return busState !== undefined ? busState : initialValue;
+    });
 
     useEffect(() => {
         // Subscribe to channel
         const unsubscribe = bus.subscribe(
             channel,
-            (payload) => {
+            (payload, metadata) => {
                 setValue(payload);
             },
-            replayLast
+            { source, replayLast }
         );
 
         // Cleanup on unmount
         return unsubscribe;
-    }, [bus, channel, replayLast]);
+    }, [bus, channel, source, replayLast]);
 
     // Publish function
     const publish = useCallback(
         (newValue) => {
-            bus.publish(channel, newValue);
+            bus.publish(channel, newValue, source);
             setValue(newValue);
         },
-        [bus, channel]
+        [bus, channel, source]
     );
 
     return [value, publish];
@@ -53,14 +52,14 @@ export function useRemoteContext(channel, initialValue = null, replayLast = true
  * @param {*} initialValue - Initial value for the context
  * @param {boolean} replayLast - Whether to replay the last message on subscribe
  * @returns {*} Current value
- * 
- * @example
- * // Subscribe to pricing selection (read-only)
- * const selectedPlan = useRemoteContextSubscribe('pricing:selection');
  */
 export function useRemoteContextSubscribe(channel, initialValue = null, replayLast = true) {
     const bus = useRemoteContextBus();
-    const [value, setValue] = useState(initialValue);
+
+    const [value, setValue] = useState(() => {
+        const busState = bus.getState(channel);
+        return busState !== undefined ? busState : initialValue;
+    });
 
     useEffect(() => {
         const unsubscribe = bus.subscribe(
@@ -68,7 +67,7 @@ export function useRemoteContextSubscribe(channel, initialValue = null, replayLa
             (payload) => {
                 setValue(payload);
             },
-            replayLast
+            { source: 'subscriber', replayLast }
         );
 
         return unsubscribe;
@@ -81,21 +80,17 @@ export function useRemoteContextSubscribe(channel, initialValue = null, replayLa
  * Hook to only publish to remote context (write-only)
  * 
  * @param {string} channel - The channel name to publish to
+ * @param {string} source - Optional identifier for the publisher
  * @returns {Function} Publish function
- * 
- * @example
- * // Publish to theme channel
- * const publishTheme = useRemoteContextPublish('app:theme');
- * publishTheme({ mode: 'dark' });
  */
-export function useRemoteContextPublish(channel) {
+export function useRemoteContextPublish(channel, source = 'unknown') {
     const bus = useRemoteContextBus();
 
     return useCallback(
         (value) => {
-            bus.publish(channel, value);
+            bus.publish(channel, value, source);
         },
-        [bus, channel]
+        [bus, channel, source]
     );
 }
 

@@ -11,7 +11,7 @@ import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import { useRemoteContext, useRemoteContextSubscribe } from 'remoteContext/useRemoteContext';
+import { useRemoteContext } from 'remoteContext/useRemoteContext';
 
 const tiers = [
     {
@@ -60,8 +60,12 @@ const tiers = [
 ];
 
 export function Pricing() {
-    const [selectedPlan, setSelectedPlan] = useRemoteContext('pricing:selection', null);
-    const userProfile = useRemoteContextSubscribe('user:profile', null);
+    const [selectedPlan, setSelectedPlan] = useRemoteContext('pricing:selection', null, 'pricing');
+    const [userProfile, setUserProfile] = useRemoteContext('user:profile', {
+        name: 'Shanthi Palani',
+        email: 'shanthi.palani@example.com',
+        role: 'developer',
+    }, 'container');
 
     const handleSelectPlan = (tier) => {
         setSelectedPlan({

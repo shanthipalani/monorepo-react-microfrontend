@@ -12,7 +12,7 @@ export default function UserProfileWidget() {
         name: 'Shanthi Palani',
         email: 'shanthi.palani@example.com',
         role: 'developer',
-    });
+    }, 'container');
 
     const handleChange = (field) => (event) => {
         setUserProfile({

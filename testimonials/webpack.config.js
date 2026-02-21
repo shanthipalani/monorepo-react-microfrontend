@@ -49,7 +49,6 @@ module.exports = {
       },
       exposes: {
         './Testimonials': './src/components/Testimonials',
-        './TestimonialsWidget': './src/components/TestimonialsWidget',
       },
       shared: {
         ...deps,

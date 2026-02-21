@@ -12,6 +12,7 @@ const createRemoteContextBus = () => {
     // Shared state in closure
     const subscribers = new Map(); // channel -> Set of callbacks
     const messageHistory = new Map(); // channel -> array of messages
+    const stateStore = new Map(); // channel -> last published value
     let debugMode = false;
     const maxHistorySize = 10; // Keep last 10 messages per channel
 
@@ -23,40 +24,68 @@ const createRemoteContextBus = () => {
 
     /**
      * Subscribe to a context channel
+     * @param {string} channel - The channel name
+     * @param {function} callback - The callback function
+     * @param {object} options - { source, replayLast }
      */
-    const subscribe = (channel, callback, replayLast = true) => {
+    const subscribe = (channel, callback, options = { source: 'unknown', replayLast: true }) => {
+        const { source, replayLast } = options;
+
         if (!subscribers.has(channel)) {
-            subscribers.set(channel, new Set());
+            subscribers.set(channel, new Map());
         }
 
-        subscribers.get(channel).add(callback);
-        log(`Subscribed to channel: ${channel}`);
+        const channelSubscribers = subscribers.get(channel);
 
-        // Replay last message if requested (handles race conditions)
-        if (replayLast && messageHistory.has(channel)) {
+        // Generate a unique subscription ID
+        const subId = `${source}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+
+        channelSubscribers.set(subId, {
+            callback,
+            source,
+            timestamp: Date.now()
+        });
+
+        // Leak Detection: Max Listeners Warning
+        if (channelSubscribers.size > 20) {
+            console.warn(`[RemoteContextBus] Warning: Possible memory leak detected on channel "${channel}". ${channelSubscribers.size} subscribers detected.`);
+        }
+
+        log(`Subscribed to ${channel} (Source: ${source}, ID: ${subId})`);
+
+        // Replay last message if requested
+        if (replayLast) {
+            const lastValue = stateStore.get(channel);
             const history = messageHistory.get(channel);
-            if (history.length > 0) {
-                const lastMessage = history[history.length - 1];
-                log(`Replaying last message on ${channel}:`, lastMessage);
-                setTimeout(() => callback(lastMessage.payload), 0);
+            const lastMessage = history && history.length > 0 ? history[history.length - 1] : null;
+
+            if (lastValue !== undefined) {
+                const metadata = lastMessage ? { source: lastMessage.source, timestamp: lastMessage.timestamp, id: lastMessage.id } : { source: 'replayed', timestamp: Date.now() };
+                setTimeout(() => callback(lastValue, metadata), 0);
             }
         }
 
         // Return unsubscribe function
         return () => {
-            const channelSubscribers = subscribers.get(channel);
-            if (channelSubscribers) {
-                channelSubscribers.delete(callback);
-                log(`Unsubscribed from channel: ${channel}`);
+            const currentSubscribers = subscribers.get(channel);
+            if (currentSubscribers) {
+                currentSubscribers.delete(subId);
+                log(`Unsubscribed from ${channel} (ID: ${subId})`);
             }
         };
     };
 
     /**
      * Publish a message to a context channel
+     * @param {string} channel - The channel name
+     * @param {*} payload - The message payload
+     * @param {string} source - Optional source identifier (e.g., 'pricing', 'container')
      */
-    const publish = (channel, payload) => {
-        log(`Publishing to ${channel}:`, payload);
+    const publish = (channel, payload, source = 'unknown') => {
+        log(`Publishing to ${channel} from ${source}:`, payload);
+
+        // Update state store
+        stateStore.set(channel, payload);
 
         // Store in history
         if (!messageHistory.has(channel)) {
@@ -65,7 +94,9 @@ const createRemoteContextBus = () => {
 
         const history = messageHistory.get(channel);
         history.push({
+            id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             payload,
+            source,
             timestamp: Date.now(),
         });
 
@@ -77,9 +108,10 @@ const createRemoteContextBus = () => {
         // Notify all subscribers
         const channelSubscribers = subscribers.get(channel);
         if (channelSubscribers && channelSubscribers.size > 0) {
-            channelSubscribers.forEach(callback => {
+            const metadata = { source, timestamp: Date.now(), id: `${Date.now()}-${Math.random()}` };
+            channelSubscribers.forEach(sub => {
                 try {
-                    callback(payload);
+                    sub.callback(payload, metadata);
                 } catch (error) {
                     console.error(`Error in subscriber callback for ${channel}:`, error);
                 }
@@ -88,6 +120,13 @@ const createRemoteContextBus = () => {
             log(`No subscribers for channel: ${channel}`);
         }
     };
+
+    /**
+     * Get the current state (last published value) for a channel
+     * @param {string} channel - The channel name
+     * @returns {*} Current value or undefined
+     */
+    const getState = (channel) => stateStore.get(channel);
 
     /**
      * Get message history for a channel
@@ -110,6 +149,19 @@ const createRemoteContextBus = () => {
     };
 
     /**
+     * Get detailed breakdown of subscribers for debugging leaks
+     */
+    const getDetailedSubscribers = (channel) => {
+        const channelSubscribers = subscribers.get(channel);
+        if (!channelSubscribers) return [];
+        return Array.from(channelSubscribers.entries()).map(([id, info]) => ({
+            id,
+            source: info.source,
+            timestamp: info.timestamp
+        }));
+    };
+
+    /**
      * Enable/disable debug logging
      */
     const setDebugMode = (enabled) => {
@@ -118,20 +170,23 @@ const createRemoteContextBus = () => {
     };
 
     /**
-     * Clear all subscribers and history
+     * Clear all subscribers, history, and state
      */
     const clear = () => {
         subscribers.clear();
         messageHistory.clear();
+        stateStore.clear();
         log('Bus cleared');
     };
 
     return {
         subscribe,
         publish,
+        getState,
         getHistory,
         getChannels,
         getSubscriberCount,
+        getDetailedSubscribers,
         setDebugMode,
         clear
     };
@@ -151,21 +206,3 @@ const getRemoteContextBus = () => {
 
 export const remoteContextBus = getRemoteContextBus();
 export default remoteContextBus;
-
-/**
- * Multiple event based will be a roblem
- * 
- * Problem statement
- * 
- * Story telling
- * 
- * Have comedy element
- * 
- * How GC works in javascript - (show memory leak)
- * 
- * Show performance
- * 
- * Show visual data in terms of numbers
- * 
- * 
- */

@@ -7,6 +7,7 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import Badge from '@mui/material/Badge';
+import Tooltip from '@mui/material/Tooltip';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import { useRemoteContextBus } from 'remoteContext/RemoteContextProvider';
 
@@ -37,12 +38,13 @@ export default function ContextVisualizer() {
                     // Subscribe to new channel BEFORE updating state to ensure render sees correct subscriber count
                     const unsubscribe = bus.subscribe(
                         channel,
-                        (payload) => {
+                        (payload, metadata) => {
                             const message = {
-                                id: Date.now() + Math.random(),
+                                id: metadata?.id || (Date.now() + Math.random()),
                                 channel,
                                 payload,
-                                timestamp: new Date().toLocaleTimeString(),
+                                source: metadata?.source || 'unknown',
+                                timestamp: metadata?.timestamp ? new Date(metadata.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString(),
                             };
                             setMessages(prev => [message, ...prev].slice(0, 20));
                         },
@@ -76,22 +78,31 @@ export default function ContextVisualizer() {
             </Typography>
 
             <Box sx={{ mb: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                {channels.map(channel => (
-                    <Badge
-                        key={channel}
-                        badgeContent={bus.getSubscriberCount(channel)}
-                        color="primary"
-                    >
-                        <Chip
-                            label={channel}
-                            size="small"
-                            sx={{
-                                bgcolor: CHANNEL_COLORS[channel] || '#757575',
-                                color: 'white',
-                            }}
-                        />
-                    </Badge>
-                ))}
+                {channels.map(channel => {
+                    const subscriberDetails = bus.getDetailedSubscribers(channel);
+                    const tooltipContent = subscriberDetails.length > 0
+                        ? subscriberDetails.map(s => `${s.source} (${s.id.split('-').pop()})`).join(', ')
+                        : 'No active subscribers';
+
+                    return (
+                        <Badge
+                            key={channel}
+                            badgeContent={subscriberDetails.length}
+                            color="primary"
+                        >
+                            <Tooltip title={tooltipContent} arrow>
+                                <Chip
+                                    label={channel}
+                                    size="small"
+                                    sx={{
+                                        bgcolor: CHANNEL_COLORS[channel] || '#757575',
+                                        color: 'white',
+                                    }}
+                                />
+                            </Tooltip>
+                        </Badge>
+                    );
+                })}
             </Box>
 
             <Box
@@ -131,6 +142,9 @@ export default function ContextVisualizer() {
                                                     fontSize: '0.7rem',
                                                 }}
                                             />
+                                            <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                                                [{msg.source}]
+                                            </Typography>
                                             <Typography variant="caption" color="text.secondary">
                                                 {msg.timestamp}
                                             </Typography>

@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { useRemoteContext, useRemoteContextSubscribe } from 'remoteContext/useRemoteContext';
+import { useRemoteContext } from 'remoteContext/useRemoteContext';
 
 // Import widgets
 import UserProfileWidget from './components/UserProfileWidget';
@@ -22,7 +22,7 @@ const Pricing = React.lazy(() => import('pricing/Pricing').then(m => ({ default:
 const Testimonials = React.lazy(() => import('testimonials/Testimonials').then(m => ({ default: m.Testimonials })));
 
 export function Dashboard() {
-    const [themeContext, setThemeContext] = useRemoteContext('app:theme', { mode: 'light' });
+    const [themeContext, setThemeContext] = useRemoteContext('app:theme', { mode: 'light' }, 'container');
 
     const toggleColorMode = () => {
         const nextMode = themeContext.mode === 'light' ? 'dark' : 'light';
